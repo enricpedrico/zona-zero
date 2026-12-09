@@ -41,8 +41,9 @@ describe("survival curve", () => {
 });
 
 describe("simulation invariants", () => {
-  it("finishes in eight days with exactly one winner for groups from 2 to 50", () => {
-    for (let count = 2; count <= 50; count += 1) {
+  it.each(Array.from({ length: 49 }, (_, i) => i + 2))(
+    "finishes in eight days with exactly one winner for %i participants",
+    (count) => {
       for (let sample = 0; sample < 16; sample += 1) {
         const finished = finish(createGame(names(count), `Test ${count}`, `seed-${count}-${sample}`, "cinematic"));
         expect(finished.currentDay).toBe(8);
@@ -55,8 +56,8 @@ describe("simulation invariants", () => {
           expect(day.events.length).toBeGreaterThan(0);
         });
       }
-    }
-  });
+    },
+  );
 
   it("replays the same source state deterministically", () => {
     const source = createGame(names(24), "Replay", "fixed-seed", "intense");

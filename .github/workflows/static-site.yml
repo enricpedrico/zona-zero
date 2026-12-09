@@ -1,0 +1,58 @@
+name: Test and publish a static npm site
+on: workflow_call
+permissions: {}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --fund=false
+      - run: npm test
+      - run: npm run build
+      - name: Package the compiled site
+        run: |
+          cd dist
+          test -s index.html
+          zip -qr "$RUNNER_TEMP/site.zip" .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: github.event_name != 'pull_request'
+        with:
+          name: static-site
+          path: ${{ runner.temp }}/site.zip
+          retention-days: 3
+          if-no-files-found: error
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: publish-static-main
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: static-site
+      - name: Publish the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            echo "A newer commit is on main. Skipping publication."
+            exit 0
+          fi
+          tag="web-$GITHUB_SHA"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fxq site.zip; then
+            echo "This commit has already been published."
+            exit 0
+          fi
+          gh release create "$tag" site.zip -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Web ${GITHUB_SHA:0:12}" --notes "Static site built and tested by GitHub Actions."

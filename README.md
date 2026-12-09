@@ -8,7 +8,7 @@ PWA de simulación de supervivencia que funciona en el navegador.
 
 ## Estado del repositorio
 
-Repositorio **público con código y recursos necesarios para reconstruir la aplicación. La base se ha contrastado con los archivos del servidor el 28 de octubre de 2026. No incluye el historial de despliegues ni datos persistentes.
+Repositorio **público** con código y recursos necesarios para reconstruir la aplicación. La base se ha contrastado con los archivos del servidor el 28 de octubre de 2026. No incluye el historial de despliegues ni datos persistentes.
 
 ## Desarrollo
 
@@ -40,7 +40,7 @@ npm run build
 
 ## Cambios de publicación
 
-Se han actualizado dependencias vulnerables y se han añadido límites de tamaño descomprimido, número de entradas y nombres admitidos para importar ZIP. Las correcciones de este repositorio no despliegan automáticamente cambios en la web doméstica. Consulta [SECURITY.md](SECURITY.md).
+Se han actualizado dependencias vulnerables y se han añadido límites de tamaño descomprimido, número de entradas y nombres admitidos para importar ZIP. GitHub Actions ejecuta las pruebas y la compilación en cada PR a la que se aplica el flujo. En `main`, si pasan, publica `site.zip` en una release `web-<commit>`. El servidor de producción puede descargar esa release por HTTPS sin credenciales de despliegue en GitHub. El flujo reutilizable está en `.github/workflows/static-site.yml`. Consulta [SECURITY.md](SECURITY.md).
 
 ## Documentación original
 
